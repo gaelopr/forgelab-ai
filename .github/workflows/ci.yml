@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm run build
+      - name: API tests (SQLite)
+        run: npm test
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser test (SQLite)
+        run: npm run test:e2e
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: openlearn
+          POSTGRES_PASSWORD: openlearn
+          POSTGRES_DB: openlearn_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U openlearn -d openlearn_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: openlearn
+      PGPASSWORD: openlearn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: API tests (PostgreSQL)
+        env:
+          TEST_DATABASE_URL: postgres://openlearn:openlearn@127.0.0.1:5432/openlearn_test
+          TEST_DATABASE_SSL: disable
+        run: npm test
+      - name: Backup and restore PostgreSQL
+        run: |
+          pg_dump --format=custom --no-owner --dbname=openlearn_test --file=openlearn-test.dump
+          createdb openlearn_restore
+          pg_restore --no-owner --dbname=openlearn_restore openlearn-test.dump
+          before=$(psql -d openlearn_test -tAc "SELECT COUNT(*) FROM users")
+          after=$(psql -d openlearn_restore -tAc "SELECT COUNT(*) FROM users")
+          echo "users before=$before after=$after"
+          test "$after" -gt 0
+          test "$before" = "$after"

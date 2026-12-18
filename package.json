@@ -6,17 +6,26 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test tests/api.test.mjs tests/email.test.mjs",
+    "test:e2e": "playwright test",
+    "backup": "node scripts/backup-db.mjs",
+    "prune": "node scripts/prune-data.mjs",
+    "promote-admin": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/promote-admin.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
+    "lucide-react": "^1.92.0",
     "next": "16.5.1",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
